@@ -41,12 +41,14 @@ nav{display:flex;gap:8px}nav button{flex:1}nav button[aria-selected=true],.tabs 
 #kb textarea{font:1.7rem/1.8 var(--glyph)}
 .bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
 .tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 8px}.tabs button{padding:8px 2px;font-size:.9rem}
-.keys{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.keys.all{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));max-height:min(46vh,360px);overflow-y:auto;padding:3px}
+.keys.all{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:5px;max-height:min(46vh,360px);overflow-y:auto;padding:3px}
+.keys.dub{display:grid;gap:6px}.row{display:flex;gap:4px}.row.r1{padding-inline:4.5%}
+.row button{flex:1 1 0}.row button.side{flex:1.4 1 0}
 .keys button,.fn button{font:1.45rem/1.5 var(--glyph);min-height:48px;padding:0;min-width:0;touch-action:manipulation;user-select:none}
-.keys b{grid-column:1/-1;font:400 .85rem var(--body);color:var(--mute);margin-top:4px}
 .keys button.old{border-color:var(--accent);border-width:2px}
-.fn{display:grid;grid-template-columns:1fr 1fr 2fr 1fr 1fr;gap:5px;margin-top:8px}.fn button{font:1rem var(--body)}.fn button.tone{font:1.45rem var(--glyph)}
+.keys button[aria-pressed=true],.fn button[aria-pressed=true]{background:var(--accent);color:var(--on)}
+.fn{display:flex;flex-wrap:wrap;gap:5px;margin-top:8px}.fn button{font:1rem var(--body);flex:1 1 0}.fn button.tone{font:1.45rem var(--glyph)}
+.fn button.space{flex-grow:2.5}.fn button.wide{flex-basis:100%}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Noto+Sans+KR&display=swap">
 <main>
@@ -70,7 +72,8 @@ nav{display:flex;gap:8px}nav button{flex:1}nav button[aria-selected=true],.tabs 
 <div class="tabs" role="tablist" id="tabs"></div>
 <div id="keys"></div>
 <div class="fn" id="fn"></div>
-<p>조립 자판은 낱자를 차례로 누르면 합쳐져요. ㅂ ㅅ ㄱ → ᄢ, ㅂ ㅇ → ᄫ, ㆍ ㅣ → ᆡ. 조립으로 안 나오는 글자는 초성·중성·종성 탭에서 바로 고르세요.</p>
+<p>두벌식 그대로 치면 합쳐져요. ⇧는 ㅃ·ㄲ·ㅒ 같은 글자, <b>옛</b>은 ㆁ·ㆆ·ㅿ·ㆍ와 치두음·정치음(파란 테두리)이에요. 둘 다 한 글자를 치면 풀려요. ㅂ ㅅ ㄱ처럼 이어 치면 겹자모가 돼요.</p>
+<p>컴퓨터에서는 입력창을 누르고 영문 상태로 치세요. 예: gks → 한. 옛 글자는 ` 키(숫자 1 왼쪽)를 누른 뒤 치면 돼요.</p>
 <p>다른 앱에 붙여 넣으면 그 기기의 글꼴에 따라 옛 글자가 풀어져 보일 수 있어요. 글꼴: Noto Sans CJK KR 부분 추출본 (SIL OFL 1.1).</p>
 </section>
 </div>
@@ -255,26 +258,57 @@ function pickJamo(slot,ch){
 }
 const btn=(label,fn,title,cls)=>{const b=el("button",label,cls);b.type="button";if(title){b.title=title;b.setAttribute("aria-label",title)}
   b.addEventListener("pointerdown",e=>e.preventDefault());b.onclick=()=>{fn();$("kmsg").textContent="";if($("native").getAttribute("aria-pressed")==="false")out.focus({preventScroll:true})};return b};
-const BASIC=[["자음",false,[["ㄱ","KIYEOK"],["ㄴ","NIEUN"],["ㄷ","TIKEUT"],["ㄹ","RIEUL"],["ㅁ","MIEUM"],["ㅂ","PIEUP"],["ㅅ","SIOS"],["ㅇ","IEUNG"],["ㅈ","CIEUC"],["ㅊ","CHIEUCH"],["ㅋ","KHIEUKH"],["ㅌ","THIEUTH"],["ㅍ","PHIEUPH"],["ㅎ","HIEUH"]]],
- ["옛 자음 (치두음·정치음 포함)",false,[["ㅿ","PANSIOS",1],["ㆁ","YESIEUNG",1],["ㆆ","YEORINHIEUH",1],["ᄼ","CHITUEUMSIOS",1],["ᄾ","CEONGCHIEUMSIOS",1],["ᅎ","CHITUEUMCIEUC",1],["ᅐ","CEONGCHIEUMCIEUC",1],["ᅔ","CHITUEUMCHIEUCH",1],["ᅕ","CEONGCHIEUMCHIEUCH",1]]],
- ["모음",true,[["ㅏ","A"],["ㅑ","YA"],["ㅓ","EO"],["ㅕ","YEO"],["ㅗ","O"],["ㅛ","YO"],["ㅜ","U"],["ㅠ","YU"],["ㅡ","EU"],["ㅣ","I"],["ㅐ","AE"],["ㅒ","YAE"],["ㅔ","E"],["ㅖ","YE"],["ㆍ","ARAEA",1]]]];
+/* 두벌식: [쿼티 키, 낱자, 이름, Shift 낱자, Shift 이름] */
+const ROWS=[
+ [["Q","ㅂ","PIEUP","ㅃ","PIEUP PIEUP"],["W","ㅈ","CIEUC","ㅉ","CIEUC CIEUC"],["E","ㄷ","TIKEUT","ㄸ","TIKEUT TIKEUT"],["R","ㄱ","KIYEOK","ㄲ","KIYEOK KIYEOK"],["T","ㅅ","SIOS","ㅆ","SIOS SIOS"],["Y","ㅛ","YO"],["U","ㅕ","YEO"],["I","ㅑ","YA"],["O","ㅐ","AE","ㅒ","YAE"],["P","ㅔ","E","ㅖ","YE"]],
+ [["A","ㅁ","MIEUM"],["S","ㄴ","NIEUN"],["D","ㅇ","IEUNG"],["F","ㄹ","RIEUL"],["G","ㅎ","HIEUH"],["H","ㅗ","O"],["J","ㅓ","EO"],["K","ㅏ","A"],["L","ㅣ","I"]],
+ [["Z","ㅋ","KHIEUKH"],["X","ㅌ","THIEUTH"],["C","ㅊ","CHIEUCH"],["V","ㅍ","PHIEUPH"],["B","ㅠ","YU"],["N","ㅜ","U"],["M","ㅡ","EU"]]];
+/* [옛]을 켰을 때 바뀌는 키 */
+const OLD={D:["ㆁ","YESIEUNG"],G:["ㆆ","YEORINHIEUH"],T:["ㅿ","PANSIOS"],K:["ㆍ","ARAEA"],E:["ᄼ","CHITUEUMSIOS"],R:["ᄾ","CEONGCHIEUMSIOS"],W:["ᅎ","CHITUEUMCIEUC"],Q:["ᅐ","CEONGCHIEUMCIEUC"],C:["ᅔ","CHITUEUMCHIEUCH"],X:["ᅕ","CEONGCHIEUMCHIEUCH"]};
+let shift=false,old=false,tabNow=0;
+const resolve=(k,sh)=>old&&OLD[k[0]]?[...OLD[k[0]],true]:sh&&k[3]?[k[3],k[4]]:[k[1],k[2]];
+const VOWELS=new Set(["YO","YEO","YA","AE","E","YAE","YE","O","EO","A","I","YU","U","EU","ARAEA"]);
+const type=name=>{sync();apply(press(cur,name,VOWELS.has(name)))};
+/* ⇧와 옛은 글자 하나를 치면 풀린다 */
+const release=()=>{if(shift||old){shift=old=false;show(tabNow)}};
+function dubeol(box){
+  ROWS.forEach((row,i)=>{const line=el("div",null,"row r"+i);
+    if(i===2){const s=btn("⇧",()=>{shift=!shift;show(0)},"Shift","side");s.setAttribute("aria-pressed",shift);line.append(s)}
+    for(const k of row){const [label,name,isOld]=resolve(k,shift);
+      line.append(btn(label,()=>{type(name);release()},name,isOld?"old":""))}
+    if(i===2)line.append(btn("⌫",back,"지우기","side"));
+    box.append(line)});
+}
 function show(tab){
+  const box=$("keys"),keep=tab===tabNow?box.scrollTop:0;tabNow=tab;
   [...$("tabs").children].forEach((b,i)=>b.setAttribute("aria-selected",i===tab));
-  const box=$("keys");box.replaceChildren();box.className=tab?"keys all":"keys";box.scrollTop=0;
-  if(!tab)for(const [title,isV,keys] of BASIC){box.append(el("b",title));
-    for(const [label,name,old] of keys)box.append(btn(label,()=>{sync();apply(press(cur,name,isV))},name,old?"old":""))}
+  box.replaceChildren();box.className=tab?"keys all":"keys dub";
+  oldKey.hidden=!!tab;oldKey.setAttribute("aria-pressed",old);delKey.hidden=!tab;
+  if(!tab)dubeol(box);
   else{const s="LVT"[tab-1];for(const [ch,n] of Object.entries(JAMO[s])){
     const face=s==="L"?ch+"ᅠ":s==="V"?"ᅟ"+ch:"ᅟᅠ"+ch;
     box.append(btn(face,()=>pickJamo(s,ch),n+" U+"+ch.charCodeAt(0).toString(16).toUpperCase()))}}
+  box.scrollTop=keep;
 }
-["조립 자판",...[..."LVT"].map((s,i)=>["초성","중성","종성"][i]+" "+Object.keys(JAMO[s]).length)].forEach((t,i)=>{const b=el("button",t);b.setAttribute("role","tab");b.onclick=()=>show(i);$("tabs").append(b)});
-$("fn").append(btn("◌〮",()=>plain("〮"),"거성 방점","tone"),btn("◌〯",()=>plain("〯"),"상성 방점","tone"),btn("띄어쓰기",()=>plain(" ")),btn("줄바꿈",()=>plain("\n")),btn("⌫",back,"지우기"));
-const next=btn("글자 끊기",reset);next.style.gridColumn="1/-1";$("fn").append(next);
+["두벌식",...[..."LVT"].map((s,i)=>["초성","중성","종성"][i]+" "+Object.keys(JAMO[s]).length)].forEach((t,i)=>{const b=el("button",t);b.setAttribute("role","tab");b.onclick=()=>show(i);$("tabs").append(b)});
+const oldKey=btn("옛",()=>{old=!old;show(0)},"옛 글자 전환"),delKey=btn("⌫",back,"지우기");
+$("fn").append(oldKey,btn("◌〮",()=>plain("〮"),"거성 방점","tone"),btn("◌〯",()=>plain("〯"),"상성 방점","tone"),btn("띄어쓰기",()=>plain(" "),"띄어쓰기","space"),btn("줄바꿈",()=>plain("\n")),delKey);
+const next=btn("글자 끊기",reset);next.className="wide";$("fn").append(next);
 $("native").onclick=e=>{const on=e.target.getAttribute("aria-pressed")==="false";e.target.setAttribute("aria-pressed",on);e.target.textContent=on?"기기 자판 끄기":"기기 자판 켜기";out.inputMode=on?"text":"none";out.blur();if(on)out.focus();reset()};
 $("kcopy").onclick=()=>{const t=out.value,m=$("kmsg");if(!t){m.textContent="복사할 글이 없어요.";return}
   const fail=()=>{out.select();m.textContent="자동 복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요."};
   try{navigator.clipboard.writeText(t).then(()=>m.textContent="복사했어요.",fail)}catch{fail()}};
 let armed=0;$("kclear").onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();$("kmsg").textContent="한 번 더 누르면 모두 지워져요.";return}out.value="";reset();$("kmsg").textContent="지웠어요."};
+/* 컴퓨터 키보드: 영문 상태에서 두벌식 위치 그대로 입력 */
+out.addEventListener("keydown",e=>{
+  if($("native").getAttribute("aria-pressed")==="true"||e.ctrlKey||e.metaKey||e.altKey)return;
+  if(e.isComposing||e.keyCode===229){if(/^Key/.test(e.code))$("kmsg").textContent="옛한글을 조합하려면 한/영 키를 눌러 영문 상태로 바꿔 주세요.";return}
+  if(e.code==="Backquote"){e.preventDefault();old=!old;show(0);return}
+  if(e.key==="Backspace"){e.preventDefault();back();return}
+  if(!/^Key[A-Z]$/.test(e.code)){if(e.key!=="Shift")reset();return}
+  const k=ROWS.flat().find(k=>k[0]===e.code[3]);e.preventDefault();$("kmsg").textContent="";type(resolve(k,e.shiftKey)[1]);release();
+});
+out.addEventListener("pointerdown",reset);
 show(0);
 const route=()=>{const k=location.hash==="#keyboard";$("kb").hidden=!k;$("mg").hidden=k;$("navK").setAttribute("aria-selected",k);$("navM").setAttribute("aria-selected",!k)};
 const go=h=>{try{location.hash=h}catch{}route()};
