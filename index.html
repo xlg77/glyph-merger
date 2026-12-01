@@ -1,0 +1,283 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0}[hidden]{display:none!important}</style>
+<title>글자 합체소</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+@font-face{font-family:"OldHangul";src:url("fonts/oldhangul.woff") format("woff");unicode-range:U+1100-11FF,U+302E-302F,U+3130-318F,U+A960-A97F,U+D7B0-D7FF}
+/* 레이아웃: 한 열. 합체 입력판 → 결과 → 모음함 → 합체표 */
+:root{--bg:#eef1f6;--panel:#fff;--ink:#172033;--mute:#5b667a;--line:#d3d9e4;--accent:#2f4bd8;--on:#fff;
+--disp:"Black Han Sans",sans-serif;--body:"Gowun Dodum",system-ui,sans-serif;--glyph:"OldHangul","Noto Sans KR",system-ui,sans-serif;--mono:ui-monospace,Menlo,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10141d;--panel:#1a202d;--ink:#e8ecf5;--mute:#99a3b8;--line:#303a4d;--accent:#8b9dff;--on:#0d1120;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10141d;--panel:#1a202d;--ink:#e8ecf5;--mute:#99a3b8;--line:#303a4d;--accent:#8b9dff;--on:#0d1120;color-scheme:dark}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body)}
+main{max-width:760px;margin:auto;padding-block:28px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:24px}
+main>*{min-width:0}
+h1{font:400 clamp(2.2rem,9vw,3.4rem)/1.1 var(--disp);margin:0}
+h2{font:400 1.35rem var(--disp);margin:0 0 10px}
+p{margin:6px 0 0;color:var(--mute)}
+input{width:100%;font:2rem var(--glyph);padding:12px 14px;border:3px solid var(--accent);border-radius:12px;background:var(--panel);color:var(--ink);min-width:0}
+button{font:inherit;cursor:pointer;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:7px 12px}
+button.go{background:var(--accent);color:var(--on);border-color:var(--accent)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+#results{display:grid;gap:10px}
+.r{display:grid;grid-template-columns:minmax(86px,auto) 1fr auto;gap:14px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.g{font:3rem/1.4 var(--glyph);text-align:center;overflow-wrap:anywhere;min-width:0}
+.g.long{font-size:1.6rem}
+.m{min-width:0}.m b{display:block}.m small{color:var(--mute);font:12px/1.5 var(--mono);overflow-wrap:anywhere;display:block}
+.act{display:grid;gap:6px}
+@media (max-width:480px){.r{grid-template-columns:minmax(70px,auto) 1fr}.act{grid-column:1/-1;grid-template-columns:1fr 1fr}}
+textarea{width:100%;font:1.4rem var(--glyph);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink)}
+details{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+summary{cursor:pointer}
+details .chips button{font-family:var(--glyph)}
+#msg{min-height:1.6em;color:var(--accent)}
+nav{display:flex;gap:8px}nav button{flex:1}nav button[aria-selected=true],.tabs button[aria-selected=true]{background:var(--accent);color:var(--on);border-color:var(--accent)}
+.page{display:grid;gap:24px;min-width:0}.page>*{min-width:0}
+#kb textarea{font:1.7rem/1.8 var(--glyph)}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:14px 0 8px}.tabs button{padding:8px 2px;font-size:.9rem}
+.keys{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.keys.all{grid-template-columns:repeat(auto-fill,minmax(46px,1fr));max-height:min(46vh,360px);overflow-y:auto;padding:3px}
+.keys button,.fn button{font:1.45rem/1.5 var(--glyph);min-height:48px;padding:0;min-width:0;touch-action:manipulation;user-select:none}
+.keys b{grid-column:1/-1;font:400 .85rem var(--body);color:var(--mute);margin-top:4px}
+.keys button.old{border-color:var(--accent);border-width:2px}
+.fn{display:grid;grid-template-columns:1fr 1fr 2fr 1fr 1fr;gap:5px;margin-top:8px}.fn button{font:1rem var(--body)}.fn button.tone{font:1.45rem var(--glyph)}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Gowun+Dodum&family=Noto+Sans+KR&display=swap">
+<main>
+<header><h1>글자 합체소</h1><p>글자를 이어서 넣으면 실제 유니코드 글자로 합쳐 드려요. 복사해서 어디든 붙여 쓰세요.</p></header>
+<nav role="tablist"><button role="tab" id="navM">글자 합체</button><button role="tab" id="navK">옛한글 키보드</button></nav>
+<div class="page" id="mg">
+<section>
+<input id="in" value="木木" aria-label="합칠 글자" autocomplete="off" autocapitalize="off" spellcheck="false">
+<div class="chips" id="ex"></div>
+</section>
+<section><h2>합체 결과</h2><div id="results"></div><p id="msg" role="status"></p></section>
+<section><h2>모음함</h2><textarea id="tray" rows="2" placeholder="담은 글자가 여기에 모여요"></textarea>
+<div class="chips"><button class="go" id="copyAll">모두 복사</button><button id="clear">비우기</button></div></section>
+<section id="books"><h2>합체표</h2></section>
+</div>
+<div class="page" id="kb" hidden>
+<section>
+<textarea id="out" rows="4" inputmode="none" spellcheck="false" aria-label="옛한글 입력창" placeholder="아래 자판을 눌러 써 보세요"></textarea>
+<div class="bar"><button class="go" id="kcopy">복사</button><button id="native" aria-pressed="false">기기 자판 켜기</button><button id="kclear">모두 지우기</button></div>
+<p id="kmsg" role="status"></p>
+<div class="tabs" role="tablist" id="tabs"></div>
+<div id="keys"></div>
+<div class="fn" id="fn"></div>
+<p>조립 자판은 낱자를 차례로 누르면 합쳐져요. ㅂ ㅅ ㄱ → ᄢ, ㅂ ㅇ → ᄫ, ㆍ ㅣ → ᆡ. 조립으로 안 나오는 글자는 초성·중성·종성 탭에서 바로 고르세요.</p>
+<p>다른 앱에 붙여 넣으면 그 기기의 글꼴에 따라 옛 글자가 풀어져 보일 수 있어요. 글꼴: Noto Sans CJK KR 부분 추출본 (SIL OFL 1.1).</p>
+</section>
+</div>
+</main>
+<script id="logic">
+const C=s=>[...s];
+const CHO=C("ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ"),JUNG=C("ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ"),JONG=["",...C("ㄱㄲㄳㄴㄵㄶㄷㄹㄺㄻㄼㄽㄾㄿㅀㅁㅂㅄㅅㅆㅇㅈㅊㅋㅌㅍㅎ")];
+const pairs=s=>Object.fromEntries(s.split(" ").map(x=>[x.slice(0,2),x.slice(2)]));
+const VV=pairs("ㅗㅏㅘ ㅗㅐㅙ ㅗㅣㅚ ㅜㅓㅝ ㅜㅔㅞ ㅜㅣㅟ ㅡㅣㅢ ㅘㅣㅙ ㅝㅣㅞ ㅏㅣㅐ ㅓㅣㅔ ㅑㅣㅒ ㅕㅣㅖ");
+const TT=pairs("ㄱㅅㄳ ㄴㅈㄵ ㄴㅎㄶ ㄹㄱㄺ ㄹㅁㄻ ㄹㅂㄼ ㄹㅅㄽ ㄹㅌㄾ ㄹㅍㄿ ㄹㅎㅀ ㅂㅅㅄ");
+const LL=pairs("ㄱㄱㄲ ㄷㄷㄸ ㅂㅂㅃ ㅅㅅㅆ ㅈㅈㅉ");
+const SPLIT=Object.fromEntries(Object.entries(TT).map(([k,v])=>[v,C(k)]));
+function hangul(str){
+  const j=[];
+  for(const ch of str){const n=ch.charCodeAt(0)-0xAC00;
+    if(n>=0&&n<11172){j.push(CHO[n/588|0],JUNG[(n%588)/28|0]);if(n%28)j.push(JONG[n%28]);}else j.push(ch);}
+  let out="",L="",V="",T="";
+  const flush=()=>{if(L&&V)out+=String.fromCharCode(0xAC00+CHO.indexOf(L)*588+JUNG.indexOf(V)*28+JONG.indexOf(T));else out+=L+V;L=V=T="";};
+  for(const c of j){
+    if(JUNG.includes(c)){
+      if(T){const s=SPLIT[T];let next;if(s){T=s[0];next=s[1];}else{next=T;T="";}
+        if(CHO.includes(next)){flush();L=next;V=c;}else{flush();out+=c;}}
+      else if(V){if(VV[V+c])V=VV[V+c];else{flush();V=c;}}
+      else V=c;
+    }else if(CHO.includes(c)||JONG.includes(c)&&c){
+      if(L&&V&&!T&&JONG.includes(c))T=c;
+      else if(T&&TT[T+c])T=TT[T+c];
+      else if(L&&!V&&LL[L+c])L=LL[L+c];
+      else{flush();if(CHO.includes(c))L=c;else out+=c;}
+    }else{flush();out+=c;}
+  }
+  flush();return out;
+}
+/* 옛한글: 첫가끝 자모를 이어 붙여 한 음절로 만든다 */
+const OLD_L={"ㅿ":"ᅀ","ㆁ":"ᅌ","ㆆ":"ᅙ","ㅸ":"ᄫ","ㅹ":"ᄬ","ㆄ":"ᅗ","ㅱ":"ᄝ","ㆀ":"ᅇ","ㅥ":"ᄔ","ㅲ":"ᄞ","ㅳ":"ᄠ","ㅄ":"ᄡ","ㅶ":"ᄧ","ㅷ":"ᄩ","ㅺ":"ᄭ","ㅼ":"ᄯ","ㅽ":"ᄲ","ㅾ":"ᄶ"};
+const OLD_V={"ㆍ":"ᆞ","ㆎ":"ᆡ","ㆇ":"ᆄ","ㆈ":"ᆅ","ㆉ":"ᆈ","ㆊ":"ᆑ","ㆋ":"ᆒ","ㆌ":"ᆔ"};
+const OLD_T={"ㅿ":"ᇫ","ㆁ":"ᇰ","ㆆ":"ᇹ","ㅸ":"ᇦ","ㆄ":"ᇴ","ㅱ":"ᇢ"};
+function oldHangul(s){
+  const a=C(s);if(a.length<2||a.length>3)return null;
+  if(!a.some(c=>OLD_L[c]&&c!=="ㅄ"||OLD_V[c]||OLD_T[c]))return null;
+  const [l,v,t]=a;
+  const L=OLD_L[l]||(CHO.includes(l)?String.fromCharCode(0x1100+CHO.indexOf(l)):null);
+  const V=OLD_V[v]||(JUNG.includes(v)?String.fromCharCode(0x1161+JUNG.indexOf(v)):null);
+  const T=!t?"":OLD_T[t]||(JONG.indexOf(t)>0?String.fromCharCode(0x11A7+JONG.indexOf(t)):null);
+  return L&&V&&T!==null?L+V+T:null;
+}
+const HAN="木木林 木木木森 日月明 女子好 人木休 人人从 人人人众 人言信 田力男 小大尖 不正歪 山石岩 宀女安 宀子字 田心思 木目相 相心想 羊大美 魚羊鮮 禾火秋 手目看 門日間 門口問 門耳聞 口鳥鳴 立木見親 日一旦 夕夕多 火火炎 火火火焱 水水沝 水水水淼 土土圭 土土土垚 金金金鑫 口口吕 口口口品 日日昍 日日日晶 石石石磊 力力力劦 女女奻 女女女姦 山山屾 車車車轟 牛牛牛犇 馬馬馬驫 魚魚魚鱻 鹿鹿鹿麤 羊羊羊羴 犬犬犬猋 虫虫虫蟲 毛毛毛毳 白白白皛 心心心惢 刀刀刀刕 又又又叕 直直直矗 耳耳耳聶 舌舌舌舙 言言言譶 風風風飍 飛飛飛飝 泉泉泉灥 龍龍龖 龍龍龍龘 龍龍龍龍𪚥".split(" ").map(x=>{const a=C(x);return[a.slice(0,-1),a.at(-1)]});
+const SYM=[["ae","æ"],["AE","Æ"],["oe","œ"],["OE","Œ"],["ss","ß"],["?!","‽"],["->","→"],["<-","←"],["<>","↔"],["=>","⇒"],["!=","≠"],["<=","≤"],[">=","≥"],["+-","±"],["~=","≈"],["==","≡"],["<<","«"],[">>","»"],["...","…"],["--","—"],["OC","©"],["OR","®"],["TM","™"],["c/","¢"],["C=","€"],["W=","₩"],["Y=","¥"],["L-","£"],["oo","∞"],["o/","ø"],["O/","Ø"]];
+const EMO="👨💻👨‍💻 👩💻👩‍💻 👨🍳👨‍🍳 👩🚀👩‍🚀 👨🚒👨‍🚒 👩🎨👩‍🎨 👨🎤👨‍🎤 👩🏫👩‍🏫 🐈⬛🐈‍⬛ 🐻❄️🐻‍❄️ 🐕🦺🐕‍🦺 🏳️🌈🏳️‍🌈 🏴☠️🏴‍☠️ 👁️🗨️👁️‍🗨️ ❤️🔥❤️‍🔥 ❤️🩹❤️‍🩹 😮💨😮‍💨 😵💫😵‍💫 😶🌫️😶‍🌫️ 🐦🔥🐦‍🔥 🍋🟩🍋‍🟩 🍄🟫🍄‍🟫".split(" ");
+const bare=s=>s.replace(/️|‍/g,"");
+const EMOMAP=new Map(EMO.map(x=>{const s=new Intl.Segmenter().segment(x);const all=[...s].map(g=>g.segment);const r=all.at(-1);return[bare(all.slice(0,-1).join("")),r]}));
+const COMPAT=new Map();
+for(const [a,b] of [[0xBC,0xBE],[0x2000,0x218F],[0x3200,0x33FF],[0xFB00,0xFB06]])for(let i=a;i<=b;i++){const c=String.fromCodePoint(i),k=c.normalize("NFKC");
+  if(k!==c&&C(k).length>1&&!k.startsWith(" "))(COMPAT.get(k)||COMPAT.set(k,[]).get(k)).push(c);}
+const MARK={"'":"́","´":"́","`":"̀","^":"̂","~":"̃",'"':"̈","¨":"̈","-":"̄","°":"̊","˚":"̊",",":"̧","ˇ":"̌","˘":"̆",".":"̇","゛":"゙","゜":"゚"};
+const ABOVE=Object.fromEntries(C("aeioucdhmrtvx").map((c,i)=>[c,String.fromCharCode(0x363+i)]));
+function clean(s){const a=C(s.trim());
+  if(a.length>2){const t=C(s.replace(/\s/g,""));if(t.length%2&&t.every((c,i)=>i%2?c==="+":c!=="+"))return t.filter((_,i)=>!(i%2)).join("");}
+  return s.replace(/\s/g,"");}
+function merge(raw){
+  const s=clean(raw),a=C(s),out=[],seen=new Set();
+  const add=(g,kind)=>{if(g&&g!==s&&!seen.has(g)){seen.add(g);out.push({g,kind});}};
+  if(a.length<2)return out;
+  if(/[ㄱ-ㆎ]/.test(s)){const h=hangul(s);if(h!==s)add(h,"한글 합체");const o=oldHangul(s);if(o)add(o,"옛한글 합체");}
+  const key=[...a].sort().join("");
+  for(const [p,r] of HAN)if([...p].sort().join("")===key)add(r,"한자 합체");
+  const e=EMOMAP.get(bare(s));if(e)add(e,"이모지 합체");
+  if(/^[A-Za-z]{2}$/.test(s)){const U=s.toUpperCase();let n;try{n=new Intl.DisplayNames(["ko"],{type:"region",fallback:"none"}).of(U)}catch{}
+    if(n&&U!=="ZZ")add(String.fromCodePoint(...C(U).map(c=>0x1F1A5+c.charCodeAt(0))),"국기: "+n);}
+  for(const [k,v] of SYM)if(k===s)add(v,"기호 합자");
+  for(const k of new Set([s,s.replace(/\//g,"⁄"),s.replace(/u(?=[gmlFsVAW])/,"μ")]))for(const v of COMPAT.get(k)||[])add(v,"한 칸 글자");
+  if(a.length===2&&MARK[a[1]]){const n=(a[0]+MARK[a[1]]).normalize("NFC");if(C(n).length===1)add(n,"부호 합체");}
+  if(a.length===2){const [x,y]=a;
+    if(/^[^\p{M}\p{C}]$/u.test(x)){
+      if(ABOVE[y])add(x+ABOVE[y],"위에 올려 겹치기");
+      const over={"/":"̸","|":"⃒","○":"⃝","O":"⃝","□":"⃞","◇":"⃟","-":"̶","_":"̲"}[y];
+      if(over)add(x+over,"덧씌우기");}}
+  return out;
+}
+</script>
+<script>
+const $=id=>document.getElementById(id);
+const el=(t,txt,cls)=>{const e=document.createElement(t);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e};
+function say(t){$("msg").textContent=t}
+function copy(t){const fail=()=>{const a=$("tray");a.value=t;a.select();say("자동 복사가 막혀 있어요. 모음함에 선택해 두었으니 직접 복사해 주세요.")};
+  try{navigator.clipboard.writeText(t).then(()=>say("복사했어요: "+t),fail)}catch{fail()}}
+function render(){
+  const box=$("results"),v=$("in").value;box.replaceChildren();say("");
+  const list=merge(v);
+  if(!list.length){box.append(el("p",C(clean(v)).length<2?"글자를 두 개 이상 넣어 주세요.":"이 조합은 합칠 수 있는 유니코드 글자가 없어요. 순서를 바꾸거나 아래 합체표를 눌러 보세요."));return}
+  for(const {g,kind} of list){
+    const cps=C(g),r=el("div",null,"r"),m=el("div",null,"m"),act=el("div",null,"act");
+    const syll=[...new Intl.Segmenter().segment(g)].length;
+    const note=cps.length===1?"글자 1개":syll===1?cps.length+"개 코드가 한 글자로 보임 (글꼴에 따라 다름)":syll+"글자";
+    m.append(el("b",kind),el("span",note),el("small",cps.map(c=>"U+"+c.codePointAt(0).toString(16).toUpperCase().padStart(4,"0")).join(" ")));
+    const c=el("button","복사","go"),t=el("button","담기");c.onclick=()=>copy(g);t.onclick=()=>{$("tray").value+=g;say("모음함에 담았어요: "+g)};
+    act.append(c,t);r.append(el("div",g,cps.length>4?"g long":"g"),m,act);box.append(r);
+  }
+}
+const pick=s=>{$("in").value=s;render()};
+const chip=(label,val,go)=>{const b=el("button",label);b.onclick=()=>{pick(val);if(go)$("in").scrollIntoView({block:"center"})};return b};
+for(const s of ["ㅎㅏㄴㄱㅡㄹ","木木木","ㅿㆍㄴ","km","👨💻","KR","?!","e'","Oa"])$("ex").append(chip(s,s));
+function book(title,items){const d=el("details"),w=el("div",null,"chips");d.append(el("summary",title+" ("+items.length+")"),w);for(const [i,r] of items)w.append(chip(i+" → "+r,i,true));$("books").append(d);d.style.marginTop="8px"}
+book("한자",HAN.map(([p,r])=>[p.join(""),r]));
+book("이모지",[...EMOMAP].map(([k,v])=>[k,v]));
+book("기호",SYM);
+book("한 칸 글자",[...COMPAT].filter(([k])=>!/[ᄀ-ᇿ]/.test(k)).map(([k,v])=>[k.replace(/⁄/g,"/"),v[0]]));
+$("in").addEventListener("input",render);
+$("copyAll").onclick=()=>$("tray").value?copy($("tray").value):say("모음함이 비어 있어요.");
+$("clear").onclick=()=>{$("tray").value="";say("비웠어요.")};
+render();
+</script>
+<script id="kbcore">
+const JAMO={"L":{"\u1100":"KIYEOK","\u1101":"KIYEOK KIYEOK","\u1102":"NIEUN","\u1103":"TIKEUT","\u1104":"TIKEUT TIKEUT","\u1105":"RIEUL","\u1106":"MIEUM","\u1107":"PIEUP","\u1108":"PIEUP PIEUP","\u1109":"SIOS","\u110a":"SIOS SIOS","\u110b":"IEUNG","\u110c":"CIEUC","\u110d":"CIEUC CIEUC","\u110e":"CHIEUCH","\u110f":"KHIEUKH","\u1110":"THIEUTH","\u1111":"PHIEUPH","\u1112":"HIEUH","\u1113":"NIEUN KIYEOK","\u1114":"NIEUN NIEUN","\u1115":"NIEUN TIKEUT","\u1116":"NIEUN PIEUP","\u1117":"TIKEUT KIYEOK","\u1118":"RIEUL NIEUN","\u1119":"RIEUL RIEUL","\u111a":"RIEUL HIEUH","\u111b":"RIEUL IEUNG","\u111c":"MIEUM PIEUP","\u111d":"MIEUM IEUNG","\u111e":"PIEUP KIYEOK","\u111f":"PIEUP NIEUN","\u1120":"PIEUP TIKEUT","\u1121":"PIEUP SIOS","\u1122":"PIEUP SIOS KIYEOK","\u1123":"PIEUP SIOS TIKEUT","\u1124":"PIEUP SIOS PIEUP","\u1125":"PIEUP SIOS SIOS","\u1126":"PIEUP SIOS CIEUC","\u1127":"PIEUP CIEUC","\u1128":"PIEUP CHIEUCH","\u1129":"PIEUP THIEUTH","\u112a":"PIEUP PHIEUPH","\u112b":"PIEUP IEUNG","\u112c":"PIEUP PIEUP IEUNG","\u112d":"SIOS KIYEOK","\u112e":"SIOS NIEUN","\u112f":"SIOS TIKEUT","\u1130":"SIOS RIEUL","\u1131":"SIOS MIEUM","\u1132":"SIOS PIEUP","\u1133":"SIOS PIEUP KIYEOK","\u1134":"SIOS SIOS SIOS","\u1135":"SIOS IEUNG","\u1136":"SIOS CIEUC","\u1137":"SIOS CHIEUCH","\u1138":"SIOS KHIEUKH","\u1139":"SIOS THIEUTH","\u113a":"SIOS PHIEUPH","\u113b":"SIOS HIEUH","\u113c":"CHITUEUMSIOS","\u113d":"CHITUEUMSSANGSIOS","\u113e":"CEONGCHIEUMSIOS","\u113f":"CEONGCHIEUMSSANGSIOS","\u1140":"PANSIOS","\u1141":"IEUNG KIYEOK","\u1142":"IEUNG TIKEUT","\u1143":"IEUNG MIEUM","\u1144":"IEUNG PIEUP","\u1145":"IEUNG SIOS","\u1146":"IEUNG PANSIOS","\u1147":"IEUNG IEUNG","\u1148":"IEUNG CIEUC","\u1149":"IEUNG CHIEUCH","\u114a":"IEUNG THIEUTH","\u114b":"IEUNG PHIEUPH","\u114c":"YESIEUNG","\u114d":"CIEUC IEUNG","\u114e":"CHITUEUMCIEUC","\u114f":"CHITUEUMSSANGCIEUC","\u1150":"CEONGCHIEUMCIEUC","\u1151":"CEONGCHIEUMSSANGCIEUC","\u1152":"CHIEUCH KHIEUKH","\u1153":"CHIEUCH HIEUH","\u1154":"CHITUEUMCHIEUCH","\u1155":"CEONGCHIEUMCHIEUCH","\u1156":"PHIEUPH PIEUP","\u1157":"PHIEUPH IEUNG","\u1158":"HIEUH HIEUH","\u1159":"YEORINHIEUH","\u115a":"KIYEOK TIKEUT","\u115b":"NIEUN SIOS","\u115c":"NIEUN CIEUC","\u115d":"NIEUN HIEUH","\u115e":"TIKEUT RIEUL","\ua960":"TIKEUT MIEUM","\ua961":"TIKEUT PIEUP","\ua962":"TIKEUT SIOS","\ua963":"TIKEUT CIEUC","\ua964":"RIEUL KIYEOK","\ua965":"RIEUL KIYEOK KIYEOK","\ua966":"RIEUL TIKEUT","\ua967":"RIEUL TIKEUT TIKEUT","\ua968":"RIEUL MIEUM","\ua969":"RIEUL PIEUP","\ua96a":"RIEUL PIEUP PIEUP","\ua96b":"RIEUL PIEUP IEUNG","\ua96c":"RIEUL SIOS","\ua96d":"RIEUL CIEUC","\ua96e":"RIEUL KHIEUKH","\ua96f":"MIEUM KIYEOK","\ua970":"MIEUM TIKEUT","\ua971":"MIEUM SIOS","\ua972":"PIEUP SIOS THIEUTH","\ua973":"PIEUP KHIEUKH","\ua974":"PIEUP HIEUH","\ua975":"SIOS SIOS PIEUP","\ua976":"IEUNG RIEUL","\ua977":"IEUNG HIEUH","\ua978":"CIEUC CIEUC HIEUH","\ua979":"THIEUTH THIEUTH","\ua97a":"PHIEUPH HIEUH","\ua97b":"HIEUH SIOS","\ua97c":"YEORINHIEUH YEORINHIEUH"},"V":{"\u1161":"A","\u1162":"AE","\u1163":"YA","\u1164":"YAE","\u1165":"EO","\u1166":"E","\u1167":"YEO","\u1168":"YE","\u1169":"O","\u116a":"WA","\u116b":"WAE","\u116c":"OE","\u116d":"YO","\u116e":"U","\u116f":"WEO","\u1170":"WE","\u1171":"WI","\u1172":"YU","\u1173":"EU","\u1174":"YI","\u1175":"I","\u1176":"A O","\u1177":"A U","\u1178":"YA O","\u1179":"YA YO","\u117a":"EO O","\u117b":"EO U","\u117c":"EO EU","\u117d":"YEO O","\u117e":"YEO U","\u117f":"O EO","\u1180":"O E","\u1181":"O YE","\u1182":"O O","\u1183":"O U","\u1184":"YO YA","\u1185":"YO YAE","\u1186":"YO YEO","\u1187":"YO O","\u1188":"YO I","\u1189":"U A","\u118a":"U AE","\u118b":"U EO EU","\u118c":"U YE","\u118d":"U U","\u118e":"YU A","\u118f":"YU EO","\u1190":"YU E","\u1191":"YU YEO","\u1192":"YU YE","\u1193":"YU U","\u1194":"YU I","\u1195":"EU U","\u1196":"EU EU","\u1197":"YI U","\u1198":"I A","\u1199":"I YA","\u119a":"I O","\u119b":"I U","\u119c":"I EU","\u119d":"I ARAEA","\u119e":"ARAEA","\u119f":"ARAEA EO","\u11a0":"ARAEA U","\u11a1":"ARAEA I","\u11a2":"ARAEA ARAEA","\u11a3":"A EU","\u11a4":"YA U","\u11a5":"YEO YA","\u11a6":"O YA","\u11a7":"O YAE","\ud7b0":"O YEO","\ud7b1":"O O I","\ud7b2":"YO A","\ud7b3":"YO AE","\ud7b4":"YO EO","\ud7b5":"U YEO","\ud7b6":"U I I","\ud7b7":"YU AE","\ud7b8":"YU O","\ud7b9":"EU A","\ud7ba":"EU EO","\ud7bb":"EU E","\ud7bc":"EU O","\ud7bd":"I YA O","\ud7be":"I YAE","\ud7bf":"I YEO","\ud7c0":"I YE","\ud7c1":"I O I","\ud7c2":"I YO","\ud7c3":"I YU","\ud7c4":"I I","\ud7c5":"ARAEA A","\ud7c6":"ARAEA E"},"T":{"\u11a8":"KIYEOK","\u11a9":"KIYEOK KIYEOK","\u11aa":"KIYEOK SIOS","\u11ab":"NIEUN","\u11ac":"NIEUN CIEUC","\u11ad":"NIEUN HIEUH","\u11ae":"TIKEUT","\u11af":"RIEUL","\u11b0":"RIEUL KIYEOK","\u11b1":"RIEUL MIEUM","\u11b2":"RIEUL PIEUP","\u11b3":"RIEUL SIOS","\u11b4":"RIEUL THIEUTH","\u11b5":"RIEUL PHIEUPH","\u11b6":"RIEUL HIEUH","\u11b7":"MIEUM","\u11b8":"PIEUP","\u11b9":"PIEUP SIOS","\u11ba":"SIOS","\u11bb":"SIOS SIOS","\u11bc":"IEUNG","\u11bd":"CIEUC","\u11be":"CHIEUCH","\u11bf":"KHIEUKH","\u11c0":"THIEUTH","\u11c1":"PHIEUPH","\u11c2":"HIEUH","\u11c3":"KIYEOK RIEUL","\u11c4":"KIYEOK SIOS KIYEOK","\u11c5":"NIEUN KIYEOK","\u11c6":"NIEUN TIKEUT","\u11c7":"NIEUN SIOS","\u11c8":"NIEUN PANSIOS","\u11c9":"NIEUN THIEUTH","\u11ca":"TIKEUT KIYEOK","\u11cb":"TIKEUT RIEUL","\u11cc":"RIEUL KIYEOK SIOS","\u11cd":"RIEUL NIEUN","\u11ce":"RIEUL TIKEUT","\u11cf":"RIEUL TIKEUT HIEUH","\u11d0":"RIEUL RIEUL","\u11d1":"RIEUL MIEUM KIYEOK","\u11d2":"RIEUL MIEUM SIOS","\u11d3":"RIEUL PIEUP SIOS","\u11d4":"RIEUL PIEUP HIEUH","\u11d5":"RIEUL PIEUP IEUNG","\u11d6":"RIEUL SIOS SIOS","\u11d7":"RIEUL PANSIOS","\u11d8":"RIEUL KHIEUKH","\u11d9":"RIEUL YEORINHIEUH","\u11da":"MIEUM KIYEOK","\u11db":"MIEUM RIEUL","\u11dc":"MIEUM PIEUP","\u11dd":"MIEUM SIOS","\u11de":"MIEUM SIOS SIOS","\u11df":"MIEUM PANSIOS","\u11e0":"MIEUM CHIEUCH","\u11e1":"MIEUM HIEUH","\u11e2":"MIEUM IEUNG","\u11e3":"PIEUP RIEUL","\u11e4":"PIEUP PHIEUPH","\u11e5":"PIEUP HIEUH","\u11e6":"PIEUP IEUNG","\u11e7":"SIOS KIYEOK","\u11e8":"SIOS TIKEUT","\u11e9":"SIOS RIEUL","\u11ea":"SIOS PIEUP","\u11eb":"PANSIOS","\u11ec":"IEUNG KIYEOK","\u11ed":"IEUNG KIYEOK KIYEOK","\u11ee":"IEUNG IEUNG","\u11ef":"IEUNG KHIEUKH","\u11f0":"YESIEUNG","\u11f1":"YESIEUNG SIOS","\u11f2":"YESIEUNG PANSIOS","\u11f3":"PHIEUPH PIEUP","\u11f4":"PHIEUPH IEUNG","\u11f5":"HIEUH NIEUN","\u11f6":"HIEUH RIEUL","\u11f7":"HIEUH MIEUM","\u11f8":"HIEUH PIEUP","\u11f9":"YEORINHIEUH","\u11fa":"KIYEOK NIEUN","\u11fb":"KIYEOK PIEUP","\u11fc":"KIYEOK CHIEUCH","\u11fd":"KIYEOK KHIEUKH","\u11fe":"KIYEOK HIEUH","\u11ff":"NIEUN NIEUN","\ud7cb":"NIEUN RIEUL","\ud7cc":"NIEUN CHIEUCH","\ud7cd":"TIKEUT TIKEUT","\ud7ce":"TIKEUT TIKEUT PIEUP","\ud7cf":"TIKEUT PIEUP","\ud7d0":"TIKEUT SIOS","\ud7d1":"TIKEUT SIOS KIYEOK","\ud7d2":"TIKEUT CIEUC","\ud7d3":"TIKEUT CHIEUCH","\ud7d4":"TIKEUT THIEUTH","\ud7d5":"RIEUL KIYEOK KIYEOK","\ud7d6":"RIEUL KIYEOK HIEUH","\ud7d7":"RIEUL RIEUL KHIEUKH","\ud7d8":"RIEUL MIEUM HIEUH","\ud7d9":"RIEUL PIEUP TIKEUT","\ud7da":"RIEUL PIEUP PHIEUPH","\ud7db":"RIEUL YESIEUNG","\ud7dc":"RIEUL YEORINHIEUH HIEUH","\ud7dd":"RIEUL IEUNG","\ud7de":"MIEUM NIEUN","\ud7df":"MIEUM NIEUN NIEUN","\ud7e0":"MIEUM MIEUM","\ud7e1":"MIEUM PIEUP SIOS","\ud7e2":"MIEUM CIEUC","\ud7e3":"PIEUP TIKEUT","\ud7e4":"PIEUP RIEUL PHIEUPH","\ud7e5":"PIEUP MIEUM","\ud7e6":"PIEUP PIEUP","\ud7e7":"PIEUP SIOS TIKEUT","\ud7e8":"PIEUP CIEUC","\ud7e9":"PIEUP CHIEUCH","\ud7ea":"SIOS MIEUM","\ud7eb":"SIOS PIEUP IEUNG","\ud7ec":"SIOS SIOS KIYEOK","\ud7ed":"SIOS SIOS TIKEUT","\ud7ee":"SIOS PANSIOS","\ud7ef":"SIOS CIEUC","\ud7f0":"SIOS CHIEUCH","\ud7f1":"SIOS THIEUTH","\ud7f2":"SIOS HIEUH","\ud7f3":"PANSIOS PIEUP","\ud7f4":"PANSIOS PIEUP IEUNG","\ud7f5":"YESIEUNG MIEUM","\ud7f6":"YESIEUNG HIEUH","\ud7f7":"CIEUC PIEUP","\ud7f8":"CIEUC PIEUP PIEUP","\ud7f9":"CIEUC CIEUC","\ud7fa":"PHIEUPH SIOS","\ud7fb":"PHIEUPH THIEUTH"}};
+/* 옛한글 조립 */
+const REV={},NAMES={};
+/* 겹모음 이름을 낱모음으로 풀어서 ㅗ+ㅏ=ㅘ 처럼 조립한다 */
+const EXP={AE:"A I",YAE:"YA I",E:"EO I",YE:"YEO I",WA:"O A",WAE:"O A I",OE:"O I",WEO:"U EO",WE:"U EO I",WI:"U I",YI:"EU I"};
+const key=names=>names.join(" ").split(" ").map(p=>EXP[p]||p).join(" ");
+for(const s of "LVT"){REV[s]={};for(const [c,n] of Object.entries(JAMO[s])){const k=s==="V"?key([n]):n;if(REV[s][k])throw Error("dup "+k);REV[s][k]=c;NAMES[c]=n}}
+const find=(s,names)=>REV[s][s==="V"?key(names):names.join(" ")];
+const empty=()=>({L:[],V:[],T:[]});
+function syl(c){
+  const L=c.L.length?find("L",c.L):"",V=c.V.length?find("V",c.V):"",T=c.T.length?find("T",c.T):"";
+  if(!L&&!V&&!T)return"";
+  if(L&&!V&&!T){const n="HANGUL LETTER";for(let i=0x3131;i<=0x318E;i++){const k=String.fromCharCode(i);if(k.normalize("NFKD")===L)return k}return L+"ᅠ"}
+  const s=(L||"ᅟ")+(V||"ᅠ")+T;
+  /* 현대 자모만이면 완성형, 옛 자모가 하나라도 있으면 첫가끝 그대로 */
+  const modern=/^[ᄀ-ᄒ][ᅡ-ᅵ][ᆨ-ᇂ]?$/.test(s);
+  return modern?s.normalize("NFC"):s;
+}
+/* 낱자 하나를 눌렀을 때: [확정할 글자, 새 조립 상태] */
+function press(c,name,isV){
+  const next=o=>[syl(c),Object.assign(empty(),o)];
+  const set=(k,v)=>["",{...c,[k]:v}];
+  if(isV){
+    if(c.T.length){const moved=c.T.at(-1);if(find("L",[moved]))return[syl({...c,T:c.T.slice(0,-1)}),{L:[moved],V:[name],T:[]}];return next({V:[name]})}
+    if(!c.V.length)return set("V",[name]);
+    return find("V",[...c.V,name])?set("V",[...c.V,name]):next({V:[name]});
+  }
+  if(!c.V.length&&!c.T.length){if(!c.L.length)return set("L",[name]);return find("L",[...c.L,name])?set("L",[...c.L,name]):next({L:[name]})}
+  if(c.L.length&&c.V.length&&find("T",[...c.T,name]))return set("T",[...c.T,name]);
+  return next({L:[name]});
+}
+/* 전체 목록에서 자모를 직접 골랐을 때 */
+function choose(c,slot,ch){
+  const n=NAMES[ch].split(" ");
+  const fits=slot==="V"?!c.V.length&&!c.T.length:slot==="T"?c.V.length&&!c.T.length:false;
+  return fits?["",{...c,[slot]:n}]:[syl(c),{...empty(),[slot]:n}];
+}
+/* 완성형 글자를 조립 상태로 되돌린다 */
+function open_(ch){const d=ch.normalize("NFD");if(!/^[가-힣]$/.test(ch))return null;
+  const o=empty();[..."LVT"].forEach((s,i)=>{if(d[i])o[s]=NAMES[d[i]].split(" ")});return o}
+
+if(typeof document!=="undefined"){
+const out=$("out");
+let cur=empty(),hist=[],start=0,len=0,snap="";
+const reset=()=>{cur=empty();hist=[];len=0};
+function sync(){if(len&&(out.value!==snap||out.selectionStart!==start+len||out.selectionEnd!==start+len))reset();if(!len){cur=empty();hist=[]}}
+function put(text,from,to){out.setRangeText(text,from,to,"end");snap=out.value}
+function apply([done,state]){
+  if(!len){start=out.selectionStart;put("",start,out.selectionEnd)}
+  const text=syl(state);
+  put(done+text,start,start+len);
+  if(done||!len)hist=[];
+  hist.push(cur===state?empty():done?empty():cur);
+  start+=done.length;len=text.length;cur=state;
+}
+function plain(t){reset();put(t,out.selectionStart,out.selectionEnd)}
+function back(){
+  sync();
+  if(len){const prev=hist.pop()||empty(),t=syl(prev);put(t,start,start+len);len=t.length;cur=prev;if(!len)reset();return}
+  let a=out.selectionStart,b=out.selectionEnd;
+  if(a===b){const g=[...new Intl.Segmenter().segment(out.value.slice(0,a))].at(-1);if(!g)return;a-=g.segment.length}
+  put("",a,b);
+}
+function pickJamo(slot,ch){
+  sync();
+  if(!len&&slot==="T"&&out.selectionStart===out.selectionEnd){const p=out.selectionStart,o=p&&open_(out.value[p-1]);
+    if(o&&!o.T.length){start=p-1;len=1;cur=o;snap=out.value}}
+  apply(choose(cur,slot,ch));
+}
+const btn=(label,fn,title,cls)=>{const b=el("button",label,cls);b.type="button";if(title){b.title=title;b.setAttribute("aria-label",title)}
+  b.addEventListener("pointerdown",e=>e.preventDefault());b.onclick=()=>{fn();$("kmsg").textContent="";if($("native").getAttribute("aria-pressed")==="false")out.focus({preventScroll:true})};return b};
+const BASIC=[["자음",false,[["ㄱ","KIYEOK"],["ㄴ","NIEUN"],["ㄷ","TIKEUT"],["ㄹ","RIEUL"],["ㅁ","MIEUM"],["ㅂ","PIEUP"],["ㅅ","SIOS"],["ㅇ","IEUNG"],["ㅈ","CIEUC"],["ㅊ","CHIEUCH"],["ㅋ","KHIEUKH"],["ㅌ","THIEUTH"],["ㅍ","PHIEUPH"],["ㅎ","HIEUH"]]],
+ ["옛 자음 (치두음·정치음 포함)",false,[["ㅿ","PANSIOS",1],["ㆁ","YESIEUNG",1],["ㆆ","YEORINHIEUH",1],["ᄼ","CHITUEUMSIOS",1],["ᄾ","CEONGCHIEUMSIOS",1],["ᅎ","CHITUEUMCIEUC",1],["ᅐ","CEONGCHIEUMCIEUC",1],["ᅔ","CHITUEUMCHIEUCH",1],["ᅕ","CEONGCHIEUMCHIEUCH",1]]],
+ ["모음",true,[["ㅏ","A"],["ㅑ","YA"],["ㅓ","EO"],["ㅕ","YEO"],["ㅗ","O"],["ㅛ","YO"],["ㅜ","U"],["ㅠ","YU"],["ㅡ","EU"],["ㅣ","I"],["ㅐ","AE"],["ㅒ","YAE"],["ㅔ","E"],["ㅖ","YE"],["ㆍ","ARAEA",1]]]];
+function show(tab){
+  [...$("tabs").children].forEach((b,i)=>b.setAttribute("aria-selected",i===tab));
+  const box=$("keys");box.replaceChildren();box.className=tab?"keys all":"keys";box.scrollTop=0;
+  if(!tab)for(const [title,isV,keys] of BASIC){box.append(el("b",title));
+    for(const [label,name,old] of keys)box.append(btn(label,()=>{sync();apply(press(cur,name,isV))},name,old?"old":""))}
+  else{const s="LVT"[tab-1];for(const [ch,n] of Object.entries(JAMO[s])){
+    const face=s==="L"?ch+"ᅠ":s==="V"?"ᅟ"+ch:"ᅟᅠ"+ch;
+    box.append(btn(face,()=>pickJamo(s,ch),n+" U+"+ch.charCodeAt(0).toString(16).toUpperCase()))}}
+}
+["조립 자판",...[..."LVT"].map((s,i)=>["초성","중성","종성"][i]+" "+Object.keys(JAMO[s]).length)].forEach((t,i)=>{const b=el("button",t);b.setAttribute("role","tab");b.onclick=()=>show(i);$("tabs").append(b)});
+$("fn").append(btn("◌〮",()=>plain("〮"),"거성 방점","tone"),btn("◌〯",()=>plain("〯"),"상성 방점","tone"),btn("띄어쓰기",()=>plain(" ")),btn("줄바꿈",()=>plain("\n")),btn("⌫",back,"지우기"));
+const next=btn("글자 끊기",reset);next.style.gridColumn="1/-1";$("fn").append(next);
+$("native").onclick=e=>{const on=e.target.getAttribute("aria-pressed")==="false";e.target.setAttribute("aria-pressed",on);e.target.textContent=on?"기기 자판 끄기":"기기 자판 켜기";out.inputMode=on?"text":"none";out.blur();if(on)out.focus();reset()};
+$("kcopy").onclick=()=>{const t=out.value,m=$("kmsg");if(!t){m.textContent="복사할 글이 없어요.";return}
+  const fail=()=>{out.select();m.textContent="자동 복사가 막혀 있어요. 선택된 글을 직접 복사해 주세요."};
+  try{navigator.clipboard.writeText(t).then(()=>m.textContent="복사했어요.",fail)}catch{fail()}};
+let armed=0;$("kclear").onclick=e=>{if(Date.now()-armed>3000){armed=Date.now();$("kmsg").textContent="한 번 더 누르면 모두 지워져요.";return}out.value="";reset();$("kmsg").textContent="지웠어요."};
+show(0);
+const route=()=>{const k=location.hash==="#keyboard";$("kb").hidden=!k;$("mg").hidden=k;$("navK").setAttribute("aria-selected",k);$("navM").setAttribute("aria-selected",!k)};
+const go=h=>{try{location.hash=h}catch{}route()};
+$("navM").onclick=()=>go("merge");$("navK").onclick=()=>go("keyboard");addEventListener("hashchange",route);route();
+}
+</script>
