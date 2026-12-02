@@ -343,16 +343,16 @@ function editor(){
   const code=el("textarea");code.id="code";code.rows=3;code.placeholder="자판 코드를 붙여 넣고 '코드 적용'";code.setAttribute("aria-label","자판 코드");
   box.append(code,bar(pill("코드 내보내기",false,()=>{code.value=JSON.stringify(map);const fail=()=>{code.select();note("선택된 코드를 직접 복사해 주세요.")};try{navigator.clipboard.writeText(code.value).then(()=>note("자판 코드를 복사했어요."),fail)}catch{fail()}}),
     pill("코드 적용",false,()=>{let d;try{d=JSON.parse(code.value)}catch{}if(!d||!d.base){note("자판 코드가 아니에요. 내보낸 코드를 처음부터 끝까지 붙여 넣어 주세요.");return}map=tidy(d);changed("코드의 자판을 적용했어요.")}),
-    pill("TSB 파일로 저장",false,()=>{
-      const blob=new Blob([JSON.stringify({tsb:1,...map},null,1)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");
-      a.href=u;a.download="두벌식.tsb";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
-      note("두벌식.tsb 저장을 시작했어요. 받아지지 않으면 코드 내보내기를 써 주세요.")}),
-    pill("TSB 파일 불러오기",false,()=>pickFile.click())));
-  const pickFile=el("input");pickFile.type="file";pickFile.accept=".tsb,application/json,text/plain";pickFile.hidden=true;pickFile.id="tsbFile";pickFile.setAttribute("aria-label","TSB 파일 선택");box.append(pickFile);
+    pill("JSON 파일로 저장",false,()=>{
+      const blob=new Blob([JSON.stringify(map,null,1)],{type:"application/json"}),u=URL.createObjectURL(blob),a=document.createElement("a");
+      a.href=u;a.download="두벌식.json";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);
+      note("두벌식.json 저장을 시작했어요. 받아지지 않으면 코드 내보내기를 써 주세요.")}),
+    pill("JSON 파일 불러오기",false,()=>pickFile.click())));
+  const pickFile=el("input");pickFile.type="file";pickFile.accept=".json,.tsb,application/json,text/plain";pickFile.hidden=true;pickFile.id="tsbFile";pickFile.setAttribute("aria-label","JSON 파일 선택");box.append(pickFile);
   pickFile.onchange=async()=>{const f=pickFile.files[0];if(!f)return;
     if(f.size>1e6){note("파일이 너무 커요. 자판 파일이 맞는지 확인해 주세요.");return}
     let d;try{d=JSON.parse((await f.text()).replace(/^\uFEFF/,""))}catch{}
-    if(!d||typeof d!=="object"||!d.base){note("자판 파일이 아니에요. 이 사이트에서 저장한 .tsb 파일을 골라 주세요.");pickFile.value="";return}
+    if(!d||typeof d!=="object"||!d.base){note("자판 파일이 아니에요. 이 사이트에서 저장한 .json 파일을 골라 주세요.");pickFile.value="";return}
     map=tidy(d);changed("'"+f.name+"'의 자판을 적용했어요.")};
 
 }
